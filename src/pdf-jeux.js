@@ -45,7 +45,7 @@ function dessinerMeles(doc, m, x, y, u, corps, solution) {
 export function pagesJeux(doc, personne, titres) {
   // Même feuille toute la semaine : la graine est le dimanche précédent.
   const auj = jourTele(Date.now()), dimanche = plusJours(auj, -jourSemaine(auj));
-  const j = creerJeux(`${dimanche}-${personne.id}`, titres);
+  const j = creerJeux(`${dimanche}-${personne.id}`, titres, Math.floor(Date.parse(dimanche) / 6048e5));
 
   /* Recto : deux sudokus et les mots mêlés */
   doc.addPage();

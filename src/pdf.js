@@ -5,6 +5,7 @@ import { parId } from './chaines.js';
 import { choixDe } from './db.js';
 import { heure, duree, dateSeule, jourLong, jourTele, nomJour, plusJours, couleurJour } from './dates.js';
 import { pagesJeux } from './pdf-jeux.js';
+import { grande } from './vues.js';
 import { lienAcces } from './liens.js';
 
 const police = (n) => fileURLToPath(new URL(`./polices/${n}.woff`, import.meta.url));
@@ -35,7 +36,8 @@ function photo(doc, p, donnees, x, y, l, h, couleur) {
   if (donnees) {
     try {
       const im = doc.openImage(donnees), e = Math.max(l / im.width, h / im.height);
-      doc.image(im, x - (im.width * e - l) / 2, y - (im.height * e - h) * 0.25, { width: im.width * e, height: im.height * e });
+      // Une vignette trop petite serait toute pixelisée : mieux vaut la couleur du jour.
+      if (im.width >= 280) doc.image(im, x - (im.width * e - l) / 2, y - (im.height * e - h) * 0.25, { width: im.width * e, height: im.height * e });
     } catch { /* image illisible : la bande de couleur suffit */ }
   }
   doc.restore();
@@ -156,7 +158,7 @@ export async function creerPdf(db, personne) {
   const choix = choixImprimables(db, personne);
   if (!choix.length) return null;
   const jours = [...new Set(choix.map((p) => p.jour))];
-  const photos = new Map(await Promise.all(choix.map(async (p) => [p.id, await chargerPhoto(p.image)])));
+  const photos = new Map(await Promise.all(choix.map(async (p) => [p.id, (await chargerPhoto(grande(p.image))) ?? (await chargerPhoto(p.image))])));
   const doc = new PDFDocument({ size: 'A4', margin: 0, autoFirstPage: false, lang: 'fr-FR',
     info: { Title: `Télé ${personne.nom}, du ${jourLong(jours[0])} au ${jourLong(jours.at(-1))}` } });
   const fin = new Promise((ok, ko) => { const m = []; doc.on('data', (d) => m.push(d)).on('end', () => ok(Buffer.concat(m))).on('error', ko); });

@@ -70,6 +70,18 @@ export const THEMES = {
   'En voyage': 'valise passeport boussole croisière bagage itinéraire souvenir gondole pyramide désert frontière aventure escale auberge paysage carte train aéroport excursion caravane',
   'La maison': 'fenêtre cheminée escalier grenier canapé armoire tapis lampe rideau étagère buffet miroir coussin horloge fauteuil balcon cuisine chambre couloir plancher',
   'Fruits et légumes': 'abricot cerise framboise poireau carotte artichaut courgette mirabelle pastèque groseille épinard radis aubergine clémentine navet châtaigne prune concombre myrtille citron',
+  "Les oiseaux": 'rossignol alouette pinson moineau corbeau faucon chardonneret perdrix héron cormoran pélican cygne canard tourterelle merle autruche flamant colibri perroquet martinet',
+  "Les fleurs": 'marguerite coquelicot violette iris orchidée camélia géranium pâquerette bleuet magnolia narcisse jasmin capucine pensée bégonia anémone lilas primevère tournesol mimosa',
+  "L'histoire de France": 'château royaume couronne chevalier révolution république empereur bastille gaulois dynastie croisade régent monarque armure seigneur traité mousquetaire dauphin versailles blason',
+  "En Bretagne": 'menhir crêpe cidre korrigan granit ajonc calvaire dolmen goéland bruyère sardine fougère légende lande galette chapelle bolée hermine marin bombarde',
+  "En forêt": 'chêne hêtre champignon mousse clairière bouleau écorce feuillage racine lisière bûcheron noisetier girolle ruisseau tronc branche gland châtaignier sentier lichen',
+  "À table": 'assiette fourchette couteau nappe serviette carafe saladier dessert convive plateau soupière bouquet corbeille théière bougie verre apéritif fromage entrée salière',
+  "Les vêtements": 'chemise pantalon écharpe manteau bonnet chaussette ceinture gilet cravate jupe corsage pyjama blouson chapeau tricot robe sandale imperméable mitaine foulard',
+  "Couture et tricot": 'aiguille bobine ciseaux dentelle ourlet broderie bouton laine patron velours épingle maille ruban canevas crochet tissu coton pelote fermeture doublure',
+  "Le temps qu'il fait": 'nuage orage tonnerre brouillard averse éclaircie grêle verglas canicule tempête bourrasque rosée givre soleil neige mistral bruine éclair thermomètre',
+  "Les sports": 'natation escrime cyclisme tennis rugby équitation aviron judo football gymnastique marathon pétanque patinage basket voile escalade volley athlétisme lutte handball',
+  "À l'école": 'cartable cahier trousse gomme tableau craie dictée récitation maîtresse pupitre calcul règle crayon grammaire géographie récréation encrier leçon élève buvard',
+  "Pays du monde": 'Portugal Espagne Italie Norvège Japon Maroc Canada Brésil Irlande Pologne Autriche Mexique Islande Croatie Sénégal Finlande Belgique Vietnam Argentine Égypte',
 };
 export const capitales = (m) => m.normalize('NFD').replace(/\p{M}/gu, '').replace(/œ/g, 'oe').toUpperCase();
 const DIRECTIONS = [[0, 1], [1, 0], [1, 1], [-1, 1]]; // toujours lisible de gauche à droite ou de haut en bas
@@ -150,8 +162,13 @@ export function titresCoupes(r, titres, n = 7) {
   return { paires, ordre };
 }
 
-export function creerJeux(graine, titres) {
-  const r = hasard(graine), [t1, t2] = r.melange(Object.keys(THEMES));
+// Les thèmes tournent dans l'ordre, un par semaine : aucun ne revient avant d'avoir vu tous les autres.
+export function themesDe(semaine) {
+  const t = Object.keys(THEMES), i = semaine % t.length;
+  return [t[i], t[(i + t.length / 2) % t.length]];
+}
+export function creerJeux(graine, titres, semaine = 0) {
+  const r = hasard(graine), [t1, t2] = themesDe(semaine);
   return {
     facile: sudoku(r, 42, true), moyen: sudoku(r, 32, false), meles: motsMeles(r, t1),
     comptes: [bonCompte(r, 4), bonCompte(r, 4), bonCompte(r, 5)], lettres: lettresMelangees(r, t2), titres: titresCoupes(r, titres),

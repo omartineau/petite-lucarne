@@ -22,6 +22,9 @@ export function instant(s) {
 
 // Les sources n'écrivent pas les titres pareil : « Alex Hugo (Seuls au monde) S7 (3/4) »
 // chez l'une, titre + sous-titre + numéro chez l'autre. On ramène tout à la même forme.
+// « S2 | Finlande » devient « Finlande », et « S14 » seul ne dit rien d'utile.
+export const sansSaison = (s) => s?.replace(/^S\d+\s*(\||$)\s*/, '').trim() || null;
+
 export function decouperTitre(brut) {
   let t = brut.trim(), saison = null, episode = null, sousTitre = null;
   let m = /\s+S(\d+)(?:\s*[E(]\s*(?:n°\s*)?(\d+)(?:\/\d+)?\)?)?$/.exec(t);
@@ -50,7 +53,7 @@ export function lireXmltv(xml) {
     sortie.push({
       chaine, debut, fin, jour: jourTele(debut), titre: typo(t.titre),
       // Arte met souvent le titre allemand en sous-titre.
-      sous_titre: typo((chaine === 'Arte.fr' ? null : premier(p['sub-title'])) ?? t.sousTitre ?? (tete ? tete[1] : null)),
+      sous_titre: typo((chaine === 'Arte.fr' ? null : sansSaison(premier(p['sub-title']))) ?? t.sousTitre ?? (tete ? tete[1] : null)),
       cle: cleTitre(t.titre) || t.titre, resume: typo(resume),
       genre: (p.category ?? []).map(texte).filter((g) => g && !g.includes('<')).slice(0, 2).join(', ') || null,
       pays: premier(p.country), annee: texte(p.date).slice(0, 4) || null,

@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ouvrir, creerPersonne, choixDe, personnes, appliquerReglages, ecrireEtat } from '../src/db.js';
-import { decouperTitre, instant, lireXmltv, enregistrer, cleTitre } from '../src/xmltv.js';
+import { decouperTitre, sansSaison, instant, lireXmltv, enregistrer, cleTitre } from '../src/xmltv.js';
 import { verifier, selectionner, candidats } from '../src/selection.js';
 import { creerApp } from '../src/app.js';
 import PDFDocument from 'pdfkit';
 import { creerPdf, repartir } from '../src/pdf.js';
 import { adresseRectoVerso, composer, envoyer, imprimer } from '../src/mail.js';
-import { creerJeux, resoudre, compter, THEMES, hasard, motsMeles, titresCoupes } from '../src/jeux.js';
+import { creerJeux, resoudre, compter, THEMES, hasard, motsMeles, themesDe, titresCoupes } from '../src/jeux.js';
 import { tour } from '../src/planning.js';
 import { typeDe } from '../src/types.js';
 import { jourTele, plusJours, heure } from '../src/dates.js';
@@ -23,6 +23,7 @@ test('les titres des deux sources se rejoignent', () => {
   assert.deepEqual(decouperTitre('Commissaire Dupin (Poison blanc) S1 (n°3)'), { titre: 'Commissaire Dupin', sousTitre: 'Poison blanc', saison: 1, episode: 3 });
   assert.deepEqual(decouperTitre('Prodiges (2/3)'), { titre: 'Prodiges', sousTitre: null, saison: null, episode: 2 });
   assert.equal(decouperTitre('Le Bon, la Brute et le Truand (version restaurée)').titre, 'Le Bon, la Brute et le Truand (version restaurée)');
+  assert.deepEqual(['S2 | Finlande', 'S14', 'Saison des amours', null].map(sansSaison), ['Finlande', null, 'Saison des amours', null]);
   assert.equal(cleTitre('Un été à Étretat !'), 'un ete a etretat');
 });
 test('heures de Paris, hiver comme été, et nuit rattachée à la veille', () => {
@@ -125,7 +126,8 @@ test("l'imprimante reçoit seulement le PDF, en recto verso", async () => {
 
 test('les jeux ont toujours une solution, sur 40 semaines', () => {
   for (let s = 0; s < 40; s++) {
-    const j = creerJeux(`semaine-${s}`, []);
+    const j = creerJeux(`semaine-${s}`, [], s);
+    assert.equal(j.lettres.mots.length, 8);
     for (const [g, facile] of [[j.facile, true], [j.moyen, false]]) {
       assert.deepEqual(resoudre(g.grille, facile), g.solution);
       assert.ok(g.grille.every((v, i) => !v || v === g.solution[i]));
@@ -146,6 +148,12 @@ test('les jeux ont toujours une solution, sur 40 semaines', () => {
     }
   }
   assert.deepEqual(creerJeux('x', []), creerJeux('x', []), 'même feuille toute la semaine');
+  const noms = Object.keys(THEMES);
+  assert.equal(new Set(noms.map((_, s) => themesDe(2900 + s)[0])).size, noms.length, 'chaque thème une fois par cycle');
+  for (const t of noms) {
+    const mots = THEMES[t].split(' ');
+    assert.ok(new Set(mots).size === mots.length && mots.every((m) => /^\p{L}{4,14}$/u.test(m)), t);
+  }
   for (const t of Object.keys(THEMES)) assert.ok(motsMeles(hasard(t), t).places.length >= 12, t);
   assert.equal(titresCoupes(hasard(1), ['Un village français']), null);
 });
