@@ -4,7 +4,7 @@
 
 - **Un mail par semaine**, avec la sélection jour par jour.
 - **Un petit site**, pensé d'abord pour le téléphone : la soirée, la semaine, « J'aime », « Pas pour moi » et les goûts de chacun.
-- **Une feuille A4 recto verso** à imprimer, avec un QR code vers ses goûts. Elle peut partir seule vers une imprimante Epson.
+- **Une feuille A4 recto verso** à imprimer, avec un QR code vers ses goûts. Elle peut partir seule vers une imprimante Epson, grâce à [Epson Connect](https://www.epsonconnect.com/).
 - **Une feuille de jeux** en option : sudokus, mots mêlés, calcul et lettres, fabriqués sur place, avec les solutions.
 
 | Le programme à imprimer | Les jeux, en option |
@@ -57,7 +57,7 @@ Essai : `npm run cli mail Maman`. Sans `SMTP_URL`, le mail est écrit dans `data
 
 `npm run cli imprimante Maman xxx@print.epsonconnect.com`, puis `npm run cli imprimer Maman` pour un essai. Le PDF part dans un mail à part, en recto verso (`=+dl` ajouté à l'adresse).
 
-Sur epsonconnect.com, Email Print > Print Settings : décochez « Print Email Body » et « Print Sender's Information », et autorisez l'adresse d'envoi si la liste d'expéditeurs est active.
+Sur [epsonconnect.com](https://www.epsonconnect.com/), Email Print > Print Settings : décochez « Print Email Body » et « Print Sender's Information », et autorisez l'adresse d'envoi si la liste d'expéditeurs est active.
 
 ## Commandes
 
