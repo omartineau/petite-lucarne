@@ -30,6 +30,16 @@ npm start
 
 La grille est relue chaque matin après 6 h, et le mail part le dimanche à 9 h (réglable). Le serveur doit donc rester allumé.
 
+### Avec Docker ou Coolify
+
+Le `Dockerfile` écoute sur le port 5340. Montez un stockage persistant sur `/app/data` : il contient la base et les liens secrets. Renseignez les variables de `.env.example` dans l'hébergeur, sauf `HOTE` et `PORT`, déjà réglés.
+
+```bash
+docker build -t petite-lucarne .
+docker run -d -p 127.0.0.1:5340:5340 -v lucarne:/app/data --env URL_SITE=https://tele.exemple.fr --name lucarne petite-lucarne
+docker exec lucarne node src/cli.js ajouter Maman adresse@exemple.fr
+```
+
 ### Accès
 
 Il n'y a pas de mot de passe : chaque personne a un lien secret (`npm run cli liens`), rappelé dans ses mails et dans le QR code de sa feuille. Qui a le lien a l'accès. Pour une mise en ligne, placez le site derrière HTTPS et renseignez `URL_SITE`.
