@@ -1,0 +1,66 @@
+# Petite Lucarne
+
+« Il n'y a jamais rien de bien à la télé. » Petite Lucarne cherche à votre place dans les programmes de la TNT française et envoie chaque semaine une courte sélection, avec une raison de regarder chaque programme.
+
+- **Un mail par semaine**, avec la sélection jour par jour.
+- **Un petit site**, pensé d'abord pour le téléphone : la soirée, la semaine, « J'aime », « Pas pour moi » et les goûts de chacun.
+- **Une feuille A4 recto verso** à imprimer, avec un QR code vers ses goûts. Elle peut partir seule vers une imprimante Epson.
+- **Une feuille de jeux** en option : sudokus, mots mêlés, calcul et lettres, fabriqués sur place, avec les solutions.
+
+![Exemple de feuille de jeux](docs/jeux.jpg)
+
+## Mettre en route
+
+Il faut Node 22.13 ou plus.
+
+```bash
+npm install
+cp .env.example .env                           # puis remplir
+npm run cli ajouter Maman adresse@exemple.fr   # affiche son lien personnel
+npm start
+```
+
+La grille est relue chaque matin après 6 h, et le mail part le dimanche à 9 h (réglable). Le serveur doit donc rester allumé.
+
+### Accès
+
+Il n'y a pas de mot de passe : chaque personne a un lien secret (`npm run cli liens`), rappelé dans ses mails et dans le QR code de sa feuille. Qui a le lien a l'accès. Pour une mise en ligne, placez le site derrière HTTPS et renseignez `URL_SITE`.
+
+### Sélection
+
+Avec une clé `ANTHROPIC_API_KEY`, Claude Haiku choisit les programmes et écrit les accroches. Les programmes absents de la grille sont écartés. Sans clé, ou en cas de panne, des règles simples prennent le relais. Avec une clé, les programmes, les goûts et les avis sont envoyés à l'API d'Anthropic.
+
+### Envoyer avec Gmail
+
+1. Activez la validation en deux étapes du compte Google.
+2. Créez un mot de passe d'application sur <https://myaccount.google.com/apppasswords>.
+3. Dans `.env` :
+
+```bash
+SMTP_URL=smtps://prenom.nom%40gmail.com:motdepasseapplication@smtp.gmail.com:465
+MAIL_DE="Votre semaine télé <prenom.nom@gmail.com>"
+```
+
+`%40` remplace le `@`, et le mot de passe s'écrit sans espaces. Changer le mot de passe du compte Google annule les mots de passe d'application. L'option peut manquer sur un compte professionnel. Tout autre serveur SMTP convient aussi.
+
+Essai : `npm run cli mail Maman`. Sans `SMTP_URL`, le mail est écrit dans `data/mails/`.
+
+### Imprimer tout seul (Epson Email Print)
+
+`npm run cli imprimante Maman xxx@print.epsonconnect.com`, puis `npm run cli imprimer Maman` pour un essai. Le PDF part dans un mail à part, en recto verso (`=+dl` ajouté à l'adresse).
+
+Sur epsonconnect.com, Email Print > Print Settings : décochez « Print Email Body » et « Print Sender's Information », et autorisez l'adresse d'envoi si la liste d'expéditeurs est active.
+
+## Commandes
+
+`npm run cli importer | selection [refaire] | pdf | mail [nom] | imprimer [nom] | liens | email <nom> <adresse>`, et `npm test`.
+
+Toutes les données sont dans `data/guide.db` (SQLite), le seul fichier à sauvegarder. Ne publiez ni `data/` ni `.env`.
+
+## Crédits et licences
+
+- Code sous licence [MIT](LICENSE).
+- Programmes : [XML TV Fr](https://xmltvfr.fr/), service gratuit. Le fichier compressé est téléchargé une fois par jour. Les textes et photos des programmes appartiennent à leurs ayants droit et ne sont pas dans ce dépôt.
+- Polices Sofia Sans et Atkinson Hyperlegible, sous [SIL Open Font License](licences/).
+
+Projet personnel, sans lien avec les chaînes, les magazines de programmes, Epson ou Google.
