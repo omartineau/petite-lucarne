@@ -7,7 +7,15 @@
 - **Une feuille A4 recto verso** à imprimer, avec un QR code vers ses goûts. Elle peut partir seule vers une imprimante Epson.
 - **Une feuille de jeux** en option : sudokus, mots mêlés, calcul et lettres, fabriqués sur place, avec les solutions.
 
-![Exemple de feuille de jeux](docs/jeux.jpg)
+| Le programme à imprimer | Les jeux, en option |
+| --- | --- |
+| ![Feuille du programme de la semaine](docs/programme.jpg) | ![Feuille de jeux](docs/jeux.jpg) |
+
+Sur le téléphone, la soirée et la semaine :
+
+<img src="docs/site.jpg" alt="Le site sur téléphone : la page Ce soir et la page Ma semaine" width="600">
+
+Dans ces exemples, des paysages dessinés remplacent les photos des programmes, et le QR code mène à une adresse fictive.
 
 ## Mettre en route
 
