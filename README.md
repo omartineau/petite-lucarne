@@ -32,17 +32,21 @@ La grille est relue chaque matin après 6 h, et le mail part le dimanche à 9 h 
 
 ### Avec Docker ou Coolify
 
-Le `Dockerfile` écoute sur le port 5340. Montez un stockage persistant sur `/app/data` : il contient la base et les liens secrets. Renseignez les variables de `.env.example` dans l'hébergeur, sauf `HOTE` et `PORT`, déjà réglés.
+Le `Dockerfile` écoute sur le port 5340. Montez un stockage persistant sur `/app/data` : il contient la base et les liens secrets. Renseignez les variables de `.env.example` dans l'hébergeur, sauf `HOTE` et `PORT`, déjà réglés dans l'image. Avec `docker run`, le `.env` impose les siens : d'où `HOTE=0.0.0.0` ci-dessous, et des valeurs sans guillemets.
 
 ```bash
 docker build -t petite-lucarne .
-docker run -d -p 127.0.0.1:5340:5340 -v lucarne:/app/data --env URL_SITE=https://tele.exemple.fr --name lucarne petite-lucarne
-docker exec lucarne node src/cli.js ajouter Maman adresse@exemple.fr
+docker run -d -p 127.0.0.1:5340:5340 -v lucarne:/app/data --env-file .env --env HOTE=0.0.0.0 --name lucarne petite-lucarne
+docker exec lucarne node src/cli.js liens
 ```
 
 ### Accès
 
 Il n'y a pas de mot de passe : chaque personne a un lien secret (`npm run cli liens`), rappelé dans ses mails et dans le QR code de sa feuille. Qui a le lien a l'accès. Pour une mise en ligne, placez le site derrière HTTPS et renseignez `URL_SITE`.
+
+### Icône sur le téléphone
+
+Ouvrez d'abord le lien personnel. Sur iPhone, dans Safari : Partager, puis « Sur l'écran d'accueil ». Sur Android, dans Chrome : menu, puis « Ajouter à l'écran d'accueil ». L'icône ouvre le guide sans mot de passe : elle contient le lien personnel.
 
 ### Sélection
 
@@ -56,6 +60,7 @@ Avec une clé `ANTHROPIC_API_KEY`, Claude Haiku choisit les programmes et écrit
 
 ```bash
 SMTP_URL=smtps://prenom.nom%40gmail.com:motdepasseapplication@smtp.gmail.com:465
+# Si le port 465 est bloqué : smtp:// au début et 587 à la fin
 MAIL_DE="Votre semaine télé <prenom.nom@gmail.com>"
 ```
 
@@ -65,13 +70,21 @@ Essai : `npm run cli mail Maman`. Sans `SMTP_URL`, le mail est écrit dans `data
 
 ### Imprimer tout seul (Epson Email Print)
 
-`npm run cli imprimante Maman xxx@print.epsonconnect.com`, puis `npm run cli imprimer Maman` pour un essai. Le PDF part dans un mail à part, en recto verso (`=+dl` ajouté à l'adresse).
+```bash
+NOM=Maman
+IMPRIMANTE=xxx@print.epsonconnect.com
+MAIL_A=adresse@exemple.fr
+```
+
+Ces réglages sont lus au démarrage et la personne est créée si elle n'existe pas. L'envoi passe par `SMTP_URL`. Essai : `npm run cli imprimer Maman`. Le PDF part seul vers l'imprimante, en recto verso (`=+dl` ajouté à l'adresse). Ensuite, un mail à `MAIL_A` annonce que la feuille est partie à l'imprimante, avec le lien vers le site. Sans `MAIL_A`, aucun mail n'est envoyé.
 
 Sur [epsonconnect.com](https://www.epsonconnect.com/), Email Print > Print Settings : décochez « Print Email Body » et « Print Sender's Information », et autorisez l'adresse d'envoi si la liste d'expéditeurs est active.
 
 ## Commandes
 
-`npm run cli importer | selection [refaire] | pdf | mail [nom] | imprimer [nom] | liens | email <nom> <adresse>`, et `npm test`.
+Pour plusieurs personnes, laissez `NOM`, `IMPRIMANTE` et `MAIL_A` vides et réglez les adresses avec `email` et `imprimante`.
+
+`npm run cli importer | selection [refaire] | pdf | mail [nom] | imprimer [nom] | liens | email <nom> <adresse> | imprimante <nom> <adresse>`, et `npm test`.
 
 Toutes les données sont dans `data/guide.db` (SQLite), le seul fichier à sauvegarder. Ne publiez ni `data/` ni `.env`.
 

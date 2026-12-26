@@ -13,13 +13,16 @@ export async function tour(db, maintenant = Date.now()) {
     for (const p of personnes(db)) console.log(`Sélection de ${p.nom} : ${await selectionner(db, p)} choix`);
   }
   if (jourSemaine(jour) !== +(process.env.MAIL_JOUR ?? 0) || h < +(process.env.MAIL_HEURE ?? 9)) return;
-  // Mail et impression sont suivis séparément : si l'un échoue, l'autre n'est pas renvoyé.
+  // L'impression d'abord, pour que le mail puisse l'annoncer. Suivis séparément : si l'un échoue, l'autre n'est pas renvoyé.
   const erreurs = [];
-  for (const p of personnes(db)) for (const [nom, colonne, action] of [['Mail', 'dernier_mail', envoyer], ['Impression', 'derniere_impression', imprimer]]) {
+  for (const p of personnes(db)) for (const [nom, colonne, action] of [['Impression', 'derniere_impression', imprimer],
+    ['Mail', 'dernier_mail', (d, x) => envoyer(d, x, { imprimee: !!x.imprimante && x.derniere_impression === jour })]]) {
     if (p[colonne] === jour) continue;
+    if (nom === 'Mail' ? !p.email && p.imprimante : !p.imprimante) continue;
     try {
       console.log(`${nom} de ${p.nom} : ${await action(db, p)}`);
       db.prepare(`UPDATE personnes SET ${colonne} = ? WHERE id = ?`).run(jour, p.id);
+      p[colonne] = jour;
     } catch (e) { erreurs.push(`${nom} de ${p.nom} : ${e.message}`); }
   }
   if (erreurs.length) throw new Error(erreurs.join(' ; '));

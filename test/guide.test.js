@@ -1,13 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ouvrir, creerPersonne, choixDe } from '../src/db.js';
+import { ouvrir, creerPersonne, choixDe, personnes, appliquerReglages, ecrireEtat } from '../src/db.js';
 import { decouperTitre, instant, lireXmltv, enregistrer, cleTitre } from '../src/xmltv.js';
 import { verifier, selectionner, candidats } from '../src/selection.js';
 import { creerApp } from '../src/app.js';
 import PDFDocument from 'pdfkit';
 import { creerPdf, repartir } from '../src/pdf.js';
-import { adresseRectoVerso, imprimer } from '../src/mail.js';
+import { adresseRectoVerso, composer, envoyer, imprimer } from '../src/mail.js';
 import { creerJeux, resoudre, compter, THEMES, hasard, motsMeles, titresCoupes } from '../src/jeux.js';
+import { tour } from '../src/planning.js';
 import { typeDe } from '../src/types.js';
 import { jourTele, plusJours, heure } from '../src/dates.js';
 
@@ -58,6 +59,12 @@ test('accès par lien, avis et échappement', async () => {
   const cookie = (await app.request('/acces/' + p.jeton)).headers.get('set-cookie').split(';')[0];
   const page = await (await app.request('/?jour=' + demain, { headers: { cookie } })).text();
   assert.ok(page.includes('Une belle enquête.') && !page.includes('<script>x'));
+  for (const u of ['/', '/semaine', '/gouts']) assert.ok((await (await app.request(u, { headers: { cookie } })).text()).includes(`/acces/${p.jeton}/app.webmanifest`), u);
+  const manifeste = await (await app.request(`/acces/${p.jeton}/app.webmanifest`)).json();
+  assert.deepEqual([manifeste.name, manifeste.scope], ['Télé Test', '/']);
+  assert.equal((await app.request(manifeste.start_url)).headers.get('location'), '/', "l'icône ouvre le guide");
+  for (const u of [...manifeste.icons.map((i) => i.src), '/icone-180.png', '/favicon.ico']) assert.equal((await app.request(u)).status, 200, u);
+  assert.equal((await app.request('/acces/faux/app.webmanifest')).status, 404);
   const ref = `France3.fr-${soir / 1000}`;
   const voter = () => app.request('/avis', { method: 'POST', headers: { cookie, accept: 'application/json', 'content-type': 'application/x-www-form-urlencoded' }, body: `ref=${ref}&valeur=-1` }).then((r) => r.json());
   assert.equal((await app.request(`/acces/${p.jeton}?vers=/gouts`)).headers.get('location'), '/gouts');
@@ -141,4 +148,42 @@ test('les jeux ont toujours une solution, sur 40 semaines', () => {
   assert.deepEqual(creerJeux('x', []), creerJeux('x', []), 'même feuille toute la semaine');
   for (const t of Object.keys(THEMES)) assert.ok(motsMeles(hasard(t), t).places.length >= 12, t);
   assert.equal(titresCoupes(hasard(1), ['Un village français']), null);
+});
+test("les variables d'environnement règlent les envois", () => {
+  const db = ouvrir(':memory:');
+  assert.equal(appliquerReglages(db, {}), null);
+  assert.equal(personnes(db).length, 0);
+  appliquerReglages(db, { NOM: 'Maman', IMPRIMANTE: ' abc@print.epsonconnect.com ', MAIL_A: '' });
+  const [p] = personnes(db);
+  assert.deepEqual([p.nom, p.imprimante, p.email], ['Maman', 'abc@print.epsonconnect.com', null]);
+  db.prepare("UPDATE personnes SET email = 'essai@exemple.fr'").run();
+  appliquerReglages(db, { IMPRIMANTE: 'def@print.epsonconnect.com' });
+  const [q] = personnes(db);
+  assert.deepEqual([q.jeton, q.imprimante, q.email], [p.jeton, 'def@print.epsonconnect.com', null], 'même lien, plus de mail');
+  assert.match(appliquerReglages(db, { IMPRIMANTE: 'pas une adresse' }), /ignorés/);
+  creerPersonne(db, 'Papa');
+  assert.match(appliquerReglages(db, { IMPRIMANTE: 'x@y.fr' }), /précisez NOM/);
+  assert.equal(personnes(db)[0].imprimante, 'def@print.epsonconnect.com');
+});
+test("avec l'imprimante seule, le dimanche ne prépare aucun mail", async () => {
+  const db = ouvrir(':memory:'), dimanche = Date.parse('2026-12-27T10:00:00+01:00');
+  ecrireEtat(db, 'import', new Date(dimanche).toISOString());
+  appliquerReglages(db, { NOM: 'Maman', IMPRIMANTE: 'abc@print.epsonconnect.com' });
+  // Sans programme, chaque envoi tenté échoue : seule l'impression doit l'être.
+  await assert.rejects(tour(db, dimanche), (e) => /Impression/.test(e.message) && !/Mail/.test(e.message));
+  assert.equal(personnes(db)[0].dernier_mail, null);
+});
+test("le mail annonce l'impression, sinon il joint la feuille", async () => {
+  const db = ouvrir(':memory:'), p = { ...creerPersonne(db, 'Test'), email: 'a@exemple.fr' }, envois = [];
+  enregistrer(db, [prog()]);
+  await selectionner(db, p, { moteur: ia });
+  const transport = { sendMail: async (m) => envois.push(m) };
+  await envoyer(db, p, { transport, imprimee: true });
+  await envoyer(db, p, { transport });
+  assert.match(envois[0].subject, /imprimante/);
+  assert.ok(envois[0].html.includes(`/acces/${p.jeton}`) && envois[0].text.includes(`/acces/${p.jeton}`));
+  assert.deepEqual(envois.map((m) => m.attachments.length), [0, 1]);
+  assert.doesNotMatch(envois[1].html, /imprimante/);
+  assert.doesNotMatch(envois[0].html, /pièce jointe/);
+  assert.ok(composer(db, p));
 });

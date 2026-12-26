@@ -17,7 +17,7 @@ const actions = {
   async importer() { console.log(`${await importer(db)} programmes`); },
   async selection() { for (const p of personnes(db)) console.log(`${p.nom} : ${await selectionner(db, p, { refaire: a[0] === 'refaire' })} choix`); },
   async pdf() { for (const p of personnes(db)) { const b = await creerPdf(db, p), f = `data/semaine-${p.id}.pdf`; if (b) writeFileSync(f, b); console.log(`${p.nom} : ${b ? `${f} (${Math.round(b.length / 1024)} Ko)` : 'aucune sélection'}`); } },
-  async mail() { for (const p of personnes(db)) if (!a[0] || p.nom === a[0]) console.log(`${p.nom} : ${await envoyer(db, p)}`); },
+  async mail() { for (const p of personnes(db)) if (!a[0] || p.nom === a[0]) console.log(`${p.nom} : ${await envoyer(db, p, { imprimee: !!p.imprimante })}`); },
 };
 if (!actions[cmd]) { console.log(`Commandes : ${Object.keys(actions).join(', ')}`); process.exit(1); }
 try { await actions[cmd](); } catch (e) { console.error(e.message); process.exit(1); }

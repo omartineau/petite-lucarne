@@ -38,6 +38,15 @@ export function creerApp(db) {
     setCookie(c, 'guide', p.jeton, { httpOnly: true, sameSite: 'Lax', path: '/', maxAge: 400 * 86400, secure: (process.env.URL_SITE ?? '').startsWith('https:') });
     return c.redirect(versPermis(c.req.query('vers')));
   });
+  // Le raccourci posé sur l'écran d'accueil ne partage pas toujours les cookies du navigateur (iPhone) : il s'ouvre donc par le lien personnel.
+  app.get('/acces/:jeton/app.webmanifest', (c) => {
+    const p = parJeton(db, c.req.param('jeton'));
+    if (!p) return c.notFound();
+    const icone = (t, purpose = 'any') => ({ src: `/icone-${t}.png`, sizes: `${t}x${t}`, type: 'image/png', purpose });
+    return c.body(JSON.stringify({ id: '/', name: `Télé ${p.nom}`, short_name: `Télé ${p.nom}`, start_url: `/acces/${p.jeton}`, scope: '/', display: 'standalone',
+      background_color: '#ffffff', theme_color: '#d9001b', lang: 'fr', icons: [icone(192), icone(512), icone(512, 'maskable')] }),
+    200, { 'Content-Type': 'application/manifest+json', 'Cache-Control': 'no-store' });
+  });
   app.use(serveStatic({ root: './public' }));
   app.use(async (c, suite) => {
     const p = parJeton(db, getCookie(c, 'guide') ?? '');
@@ -59,13 +68,13 @@ export function creerApp(db) {
     // La soirée d'abord ; ce qui est déjà terminé ne sert plus à rien.
     const visibles = choix.filter((x) => x.fin > Date.now() && x.avis !== -1)
       .sort((a, b) => (minutes(b.debut) >= 1230) - (minutes(a.debut) >= 1230) || b.interet - a.interet || (b.fin - b.debut) - (a.fin - a.debut));
-    return c.html(vues.soiree({ nom: p.nom, jour, auj, choix: visibles, grille, enCours: occupe(p.id) }));
+    return c.html(vues.soiree({ nom: p.nom, jeton: p.jeton, jour, auj, choix: visibles, grille, enCours: occupe(p.id) }));
   });
 
   app.get('/semaine', (c) => {
     const p = c.get('p'), auj = jourTele(Date.now());
     const choix = choixDe(db, p.id, auj, plusJours(auj, 6)).filter((x) => x.fin > Date.now() && x.avis !== -1);
-    return c.html(vues.semaine({ nom: p.nom, auj, choix, enCours: occupe(p.id) }));
+    return c.html(vues.semaine({ nom: p.nom, jeton: p.jeton, auj, choix, enCours: occupe(p.id) }));
   });
 
   app.get('/programme.pdf', async (c) => {
@@ -104,7 +113,7 @@ export function creerApp(db) {
   });
 
   app.get('/mail', (c) => {
-    const m = composer(db, c.get('p'));
+    const m = composer(db, c.get('p'), { imprimee: !!c.get('p').imprimante });
     return m ? c.html(m.html) : c.text('Aucune sélection à envoyer pour le moment.');
   });
   return app;

@@ -15,7 +15,7 @@ const ICONES = {
 // La source propose ses photos en petit (_A) et en grand (_D).
 export const grande = (url) => url?.replace(/(voomotion\.be\/.+)_A\.jpg$/, '$1_D.jpg');
 
-export const page = (titre, actif, contenu, { recharge = false, nom = '', jour = jourTele(Date.now()) } = {}) => html`<!doctype html>
+export const page = (titre, actif, contenu, { recharge = false, nom = '', jeton = '', jour = jourTele(Date.now()) } = {}) => html`<!doctype html>
 <html lang="fr">
 <head>
   <meta charset="utf-8">
@@ -24,9 +24,11 @@ export const page = (titre, actif, contenu, { recharge = false, nom = '', jour =
   <meta name="theme-color" content="#d9001b">
   ${recharge ? raw('<meta http-equiv="refresh" content="5">') : ''}
   <title>${titre}</title>
-  <link rel="icon" href="/icone.svg">
-  <link rel="apple-touch-icon" href="/icone-180.png">
-  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" href="/icone.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" sizes="180x180" href="/icone-180.png">
+  <meta name="apple-mobile-web-app-title" content="Télé${nom ? ` ${nom}` : ''}">
+  ${jeton ? html`<link rel="manifest" href="/acces/${jeton}/app.webmanifest">` : ''}
   <link rel="preload" href="/polices/sofia.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/style.css">
   <script src="/app.js" defer></script>
@@ -113,7 +115,7 @@ const rangee = (chaine, p) => html`<details class="rangee ${p.avis === -1 ? 'non
   ${depliant(p)}
 </details>`;
 
-export function soiree({ nom, jour, auj, choix, grille, enCours }) {
+export function soiree({ nom, jeton, jour, auj, choix, grille, enCours }) {
   const ceSoir = jour === auj;
   const soir = choix.filter((p) => minutes(p.debut) >= 20 * 60 + 30), journee = choix.filter((p) => !soir.includes(p));
   const [premier, ...autres] = soir;
@@ -132,14 +134,14 @@ export function soiree({ nom, jour, auj, choix, grille, enCours }) {
     ${avant.length ? html`<section><h2 class="rubrique">Juste avant</h2><div class="rangees">${avant}</div></section>` : ''}
     ${apres.length ? html`<section><h2 class="rubrique">Plus tard dans la soirée</h2><div class="rangees">${apres}</div></section>` : ''}
     ${journee.length ? html`<section><h2 class="rubrique">Dans l'après-midi</h2><div class="articles">${journee.map(article)}</div></section>` : ''}`,
-  { recharge: enCours && !premier, nom, jour });
+  { recharge: enCours && !premier, nom, jeton, jour });
 }
 
 export const rienAImprimer = (nom) => page('Pas de sélection', '/', html`
   <header class="intro"><h1>Rien à imprimer</h1></header>
   <p class="vide">La sélection de la semaine n'est pas encore prête. <a href="/semaine">Voir ma semaine</a></p>`, { nom });
 
-export function semaine({ nom, auj, choix, enCours }) {
+export function semaine({ nom, jeton, auj, choix, enCours }) {
   const jours = [...new Set(choix.map((p) => p.jour))];
   return page('Ma semaine télé', '/semaine', html`
     <header class="intro"><h1>Ma semaine</h1><p>${choix.length ? `${choix.length} programmes qui valent d'allumer la télé.` : 'La sélection des sept prochains jours.'}</p>
@@ -149,7 +151,7 @@ export function semaine({ nom, auj, choix, enCours }) {
       <h2 class="bandeau"><span>${j === auj ? "Aujourd'hui" : maj(nomJour(j))}</span> <small>${dateSeule(j)}</small></h2>
       <div class="articles">${choix.filter((p) => p.jour === j).sort((a, b) => a.debut - b.debut).map(article)}</div>
     </section>`)}
-    ${!jours.length && !enCours ? html`<p class="vide">Aucune sélection pour le moment.</p>` : ''}`, { recharge: enCours, nom });
+    ${!jours.length && !enCours ? html`<p class="vide">Aucune sélection pour le moment.</p>` : ''}`, { recharge: enCours, nom, jeton });
 }
 
 export function gouts({ personne, avis, enregistre }) {
@@ -178,7 +180,7 @@ export function gouts({ personne, avis, enregistre }) {
       </div>
     </form>
     ${bloc("Les programmes que j'aime", liste(1), "Touchez « J'aime » sur un programme pour le retrouver ici.")}
-    ${bloc('Ceux qui ne sont pas pour moi', liste(-1), 'Rien pour le moment.')}`, { nom: personne.nom });
+    ${bloc('Ceux qui ne sont pas pour moi', liste(-1), 'Rien pour le moment.')}`, { nom: personne.nom, jeton: personne.jeton });
 }
 
 export const porte = () => page('Ma semaine télé', null, html`

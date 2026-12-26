@@ -69,3 +69,19 @@ export const choixDe = (db, id, du, au = du) => db.prepare(`
   LEFT JOIN avis a ON a.personne = c.personne AND a.cle = c.cle
   WHERE c.personne = ? AND c.jour BETWEEN ? AND ?
   ORDER BY p.jour, c.interet DESC, p.debut`).all(id, du, au);
+
+// Réglages de l'hébergeur : NOM, IMPRIMANTE et MAIL_A, sans passer par la ligne de commande.
+// Dès qu'une adresse est donnée, elles remplacent celles de la base : sans MAIL_A, aucun mail ne part.
+export function appliquerReglages(db, env = process.env) {
+  const lireVar = (n) => env[n]?.trim() || null;
+  const nom = lireVar('NOM'), imprimante = lireVar('IMPRIMANTE'), email = lireVar('MAIL_A');
+  if (!nom && !imprimante && !email) return null;
+  for (const [n, a] of [['IMPRIMANTE', imprimante], ['MAIL_A', email]]) if (a && !/^[^\s@]+@[^\s@]+$/.test(a)) return `${n} n'est pas une adresse valide : réglages ignorés`;
+  const tous = personnes(db);
+  let p = nom ? tous.find((x) => x.nom === nom) : tous[0];
+  if (!nom && tous.length > 1) return 'plusieurs personnes : précisez NOM';
+  p ??= creerPersonne(db, nom ?? 'Maman');
+  if (imprimante || email) db.prepare('UPDATE personnes SET imprimante = ?, email = ? WHERE id = ?').run(imprimante, email, p.id);
+  else return `${p.nom} : adresses de la base conservées`;
+  return `${p.nom} : ${[imprimante && 'impression', email && 'mail'].filter(Boolean).join(' et ')} chaque semaine`;
+}
